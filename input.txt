@@ -1,0 +1,118 @@
+<script>
+function runCode() {
+    let code = document.getElementById("code").value;
+    let lines = code.split("\n");
+
+    let vars = {};
+    let count = {};
+    let output = "🚀 Swift JIT Output\n\n----------------------\n";
+
+    function evalExpr(expr) {
+        return eval(expr.replace(/[a-zA-Z]+/g, v => vars[v] ?? 0));
+    }
+
+    function executeLine(line) {
+        line = line.trim();
+        if (!line) return;
+
+        // PRINT
+        if (line.startsWith("print")) {
+            let val = line.match(/\((.*?)\)/)[1].trim();
+
+            if (val.startsWith('"') || val.startsWith("'")) {
+                output += "Output: " + val.slice(1, -1) + "\n";
+            } else {
+                output += "Output: " + (vars[val] ?? 0) + "\n";
+            }
+        }
+
+        // ASSIGNMENT
+        else if (line.includes("=")) {
+            let [left, right] = line.replace(";", "").split("=");
+            left = left.trim();
+            right = right.trim();
+
+            let value = 0;
+            try {
+                value = evalExpr(right);
+            } catch {}
+
+            vars[left] = value;
+            count[left] = (count[left] || 0) + 1;
+
+            if (count[left] > 2) {
+                output += `🔥 JIT Optimized: ${left} = ${value}\n`;
+            } else {
+                output += `Interpreting: ${left} = ${value}\n`;
+            }
+        }
+    }
+
+    let i = 0;
+
+    while (i < lines.length) {
+        let line = lines[i].trim();
+
+        // -------- IF ELSE --------
+        if (line.startsWith("if")) {
+            let condition = line.match(/\((.*?)\)/)[1];
+            let result = evalExpr(condition);
+
+            let ifLine = lines[i + 1];
+            let elseLine = lines[i + 3];
+
+            if (result) {
+                executeLine(ifLine);
+            } else if (lines[i + 2]?.trim() === "else") {
+                executeLine(elseLine);
+            }
+
+            i += 4;
+            continue;
+        }
+
+        // -------- WHILE LOOP --------
+        else if (line.startsWith("while")) {
+            let condition = line.match(/\((.*?)\)/)[1];
+            let body = lines[i + 1];
+
+            while (evalExpr(condition)) {
+                executeLine(body);
+            }
+
+            i += 2;
+            continue;
+        }
+
+        // -------- DO WHILE --------
+        else if (line.startsWith("do")) {
+            let body = lines[i + 1];
+            let conditionLine = lines[i + 2];
+            let condition = conditionLine.match(/\((.*?)\)/)[1];
+
+            do {
+                executeLine(body);
+            } while (evalExpr(condition));
+
+            i += 3;
+            continue;
+        }
+
+        // NORMAL LINE
+        executeLine(line);
+        i++;
+    }
+
+    output += "\n--- Symbol Table ---\n";
+    for (let v in vars) {
+        output += `${v} = ${vars[v]}\n`;
+    }
+
+    document.getElementById("output").textContent = output;
+}
+
+function clearAll() {
+    document.getElementById("code").value = "";
+    document.getElementById("output").textContent = "";
+}
+</script>

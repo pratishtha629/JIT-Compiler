@@ -1,0 +1,12 @@
+a = b;
+b = 6;
+c = 10;
+sum = a+b;
+sub = b-c;
+mul = a*b;
+div = c/b;
+print(sum);
+print(sub)
+print(mul);
+print(sub);
+print(div);
